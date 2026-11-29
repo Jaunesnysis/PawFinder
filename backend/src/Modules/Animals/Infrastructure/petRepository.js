@@ -20,6 +20,37 @@ const PET_WITH_IMAGES_SELECT = `
         '[]') as images
         FROM pets p`;
 
+// getAllAvailablePets filtrai: užklausos raktas -> SQL sąlyga.
+// Tvarka svarbi: pagal ją numeruojami parametrai $1..$n.
+const PET_FILTERS = [
+  { key: "species", condition: "species =" },
+  { key: "breed", condition: "breed =" },
+  { key: "size", condition: "size =" },
+  { key: "activity", condition: "activity_level =" },
+  { key: "city", condition: "city =" },
+  { key: "ageMin", condition: "age >=", toValue: Number },
+  { key: "ageMax", condition: "age <=", toValue: Number },
+  { key: "weightMin", condition: "weight >=", toValue: Number },
+  { key: "weightMax", condition: "weight <=", toValue: Number },
+];
+
+/**
+ * Iš filtrų objekto sudaro WHERE dalį ir parametrų masyvą.
+ * Filtrai su falsy reikšme (undefined, "", 0) praleidžiami.
+ */
+const buildFilterClause = (filters) => {
+  const values = [];
+  let clause = "";
+
+  for (const { key, condition, toValue = (v) => v } of PET_FILTERS) {
+    if (!filters[key]) continue;
+    values.push(toValue(filters[key]));
+    clause += ` AND ${condition} $${values.length}`;
+  }
+
+  return { clause, values };
+};
+
 const findAvailableByCity = async (city) => {
   const query = `${PET_WITH_IMAGES_SELECT}
         WHERE p.status = 'available' AND p.city ILIKE $1
@@ -29,56 +60,8 @@ const findAvailableByCity = async (city) => {
 };
 
 const getAllAvailablePets = async (filters = {}) => {
-  let query = "SELECT * FROM pets WHERE 1=1";
-  const values = [];
-  let index = 1;
-
-  if (filters.species) {
-    query += ` AND species = $${index++}`;
-    values.push(filters.species);
-  }
-
-  if (filters.breed) {
-    query += ` AND breed = $${index++}`;
-    values.push(filters.breed);
-  }
-
-  if (filters.size) {
-    query += ` AND size = $${index++}`;
-    values.push(filters.size);
-  }
-
-  if (filters.activity) {
-    query += ` AND activity_level = $${index++}`;
-    values.push(filters.activity);
-  }
-
-  if (filters.city) {
-    query += ` AND city = $${index++}`;
-    values.push(filters.city);
-  }
-
-  if (filters.ageMin) {
-    query += ` AND age >= $${index++}`;
-    values.push(Number(filters.ageMin));
-  }
-
-  if (filters.ageMax) {
-    query += ` AND age <= $${index++}`;
-    values.push(Number(filters.ageMax));
-  }
-
-  if (filters.weightMin) {
-    query += ` AND weight >= $${index++}`;
-    values.push(Number(filters.weightMin));
-  }
-
-  if (filters.weightMax) {
-    query += ` AND weight <= $${index++}`;
-    values.push(Number(filters.weightMax));
-  }
-
-  const result = await db.query(query, values);
+  const { clause, values } = buildFilterClause(filters);
+  const result = await db.query(`SELECT * FROM pets WHERE 1=1${clause}`, values);
   return toPets(result.rows);
 };
 
