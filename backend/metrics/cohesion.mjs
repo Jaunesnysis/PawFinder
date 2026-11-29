@@ -68,7 +68,11 @@ export function lcom4(source) {
         ["router", "app"].includes(callee.object.name) &&
         ROUTE_METHODS.has(callee.property.name)
       ) {
-        const handler = [...args].reverse().find(isFn);
+        // apdorojimo funkcija gali būti apgaubta, pvz. asyncRoute(async (req, res) => ..., opts)
+        const candidates = args.flatMap((a) =>
+          isFn(a) ? [a] : a.type === "CallExpression" ? a.arguments.filter(isFn) : [],
+        );
+        const handler = candidates[candidates.length - 1];
         if (handler) {
           const path = args[0]?.type === "Literal" ? args[0].value : "?";
           functions.push({ name: `${callee.property.name.toUpperCase()} ${path}`, node: handler });
