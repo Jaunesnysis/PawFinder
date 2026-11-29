@@ -1,5 +1,6 @@
 const shelterRepository = require('../Infrastructure/shelterRepository');
-const petRepository = require('../../Animals/Infrastructure/petRepository');
+// Kito modulio duomenys pasiekiami per jo Application sluoksnį, ne per Infrastructure.
+const petService = require('../../Animals/Application/petService');
 
 /**
  * Returns shelter profile with associated active pets.
@@ -12,7 +13,7 @@ const getShelterProfile = async (shelterId) => {
     }
 
     // We only return active pets (status === "Laisvas") for this shelter
-    const shelterPets = await petRepository.findAvailableByShelterId(shelterId);
+    const shelterPets = await petService.getAvailablePetsByShelter(shelterId);
 
     // Format contact info consistently to make frontend rendering easier
     const formattedContact = {

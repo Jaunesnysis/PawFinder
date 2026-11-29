@@ -22,6 +22,8 @@ const getAvailablePets = (city) => petRepository.findAvailableByCity(city);
 
 const getAllAvailablePets = (filters = {}) => petRepository.getAllAvailablePets(filters);
 
+const getAvailablePetsByShelter = (shelterId) => petRepository.findAvailableByShelterId(shelterId);
+
 const getDistinctBreeds = (species) => petRepository.getDistinctBreeds(species);
 
 const createReservation = (reservationData) => reservationService.createReservation(reservationData);
@@ -82,6 +84,7 @@ const isFavorite = (userId, petId) => petRepository.isFavorite(userId, petId);
 module.exports = {
   getAvailablePets,
   getAllAvailablePets,
+  getAvailablePetsByShelter,
   createReservation,
   getAvailableTimeslots,
   cancelReservation,
