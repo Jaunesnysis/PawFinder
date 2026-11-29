@@ -137,7 +137,13 @@ const getFavoritesByUser = async (userId) => {
 // (kūrimą jau tvarko Reservations modulis), todėl atšaukimas visada baigdavosi
 // „Reservation not found“. Ši elgsena išsaugota, bet nebeslepiama po negyvu kodu.
 // TODO(US-15): atšaukimą įgyvendinti Reservations modulyje su DB ir šią funkciją pašalinti.
-const cancelReservation = async () => {
+/**
+ * @typedef {{ reservation_id: number, pet_id: number, date: string,
+ *   reservation_start: string, reservation_end: string }} Reservation
+ * @param {number} _reservationId
+ * @returns {Promise<Reservation>}
+ */
+const cancelReservation = async (_reservationId) => {
   throw new NotFoundError("Reservation not found");
 };
 

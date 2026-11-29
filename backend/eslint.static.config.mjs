@@ -28,5 +28,9 @@ export default [
       sourceType: "commonjs",
       globals: { ...globals.node },
     },
+    rules: {
+      // argumentai su „_“ prefiksu – sąmoningai nenaudojami (išlaikoma funkcijos sąsaja)
+      "no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
+    },
   },
 ];
