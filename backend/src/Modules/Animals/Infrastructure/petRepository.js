@@ -1,83 +1,31 @@
-// const { get } = require("../API/petRoutes");
-const db = require("../../../Infrastructure/db"); // Įsitikink, kad taškų kiekis teisingas
+const db = require("../../../Infrastructure/db");
 const { Pet } = require("../Domain/Pet");
 
-const mockPets = [
-  {
-    pet_id: 1,
-    name: "Rikis",
-    city: "Vilnius",
-    status: "Laisvas",
-    species: "Šuo",
-  },
-  {
-    pet_id: 2,
-    name: "Mika",
-    city: "Kaunas",
-    status: "Laisvas",
-    species: "Katė",
-  },
-  {
-    pet_id: 3,
-    name: "Bosas",
-    city: "Vilnius",
-    status: "Rezervuotas",
-    species: "Šuo",
-  },
-  {
-    pet_id: 4,
-    name: "Murka",
-    city: "Vilnius",
-    status: "Laisvas",
-    species: "Katė",
-  },
-  {
-    pet_id: 5,
-    name: "Lakis",
-    city: "Vilnius",
-    status: "Laisvas",
-    species: "Šuo",
-  },
-  {
-    pet_id: 6,
-    name: "Perla",
-    city: "Vilnius",
-    status: "Laisvas",
-    species: "Katė",
-  },
-];
+// Klaidų tvarkymo taisyklė visam failui: repository klaidų negaudo ir nelogina.
+// DB klaidos perduodamos aukštyn ir apdorojamos API sluoksnyje (vienoje vietoje).
 
-// Funkcija, kurią vėliau pakeisime į SQL užklausą
-/*
-const findAvailableByCity = async (city) => {
-    return mockPetsFull.filter(pet =>
-    pet.status === "Laisvas" &&
-    pet.city.toLowerCase() === city.toLowerCase()
-    );
-}
- */
-const findAvailableByCity = async (city) => {
-  const query = `
-        SELECT p.*, 
+const toPets = (rows) => rows.map((row) => new Pet(row));
+
+// Gyvūno eilutė kartu su jo nuotraukomis (JSON masyvu).
+const PET_WITH_IMAGES_SELECT = `
+        SELECT p.*,
         COALESCE(
             (SELECT json_agg(json_build_object(
-                'image_id', img.image_id, 
-                'url', img.image_url, 
+                'image_id', img.image_id,
+                'url', img.image_url,
                 'is_primary', img.is_primary
-            )) 
-             FROM pet_images img 
-             WHERE img.pet_id = p.pet_id), 
+            ))
+             FROM pet_images img
+             WHERE img.pet_id = p.pet_id),
         '[]') as images
-        FROM pets p
+        FROM pets p`;
+
+const findAvailableByCity = async (city) => {
+  const query = `${PET_WITH_IMAGES_SELECT}
         WHERE p.status = 'available' AND p.city ILIKE $1
     `;
-  try {
-    const result = await db.query(query, [city]);
-    return result.rows.map((row) => new Pet(row));
-  } catch (error) {
-    console.error("Klaida findAvailableByCity:", error.message);
-    throw error;
-  }
+  const result = await db.query(query, [city]);
+  return toPets(result.rows);
 };
 
 const getAllAvailablePets = async (filters = {}) => {
@@ -131,7 +79,7 @@ const getAllAvailablePets = async (filters = {}) => {
   }
 
   const result = await db.query(query, values);
-  return result.rows.map((row) => new Pet(row));
+  return toPets(result.rows);
 };
 
 const findAvailableByShelterId = async (shelterId) => {
@@ -139,33 +87,75 @@ const findAvailableByShelterId = async (shelterId) => {
     "SELECT * FROM pets WHERE status = 'available' AND shelter_id = $1",
     [shelterId],
   );
-
-  return result.rows.map((row) => new Pet(row));
+  return toPets(result.rows);
 };
 
-let mockReservations = [];
-let nextReservationId = 1;
-
-const createReservation = async (reservation) => {
-  const pet = mockPetsFull.find((p) => p.pet_id === reservation.pet_id);
-  if (!pet) throw new Error("Pet not found");
-  if (pet.status !== "available") throw new Error("Pet not available");
-
-  const newReservation = {
-    reservation_id: nextReservationId++,
-    ...reservation,
-    status: "pending",
-    created_at: new Date(),
-    cancelled_at: null,
-  };
-  mockReservations.push(newReservation);
-  return newReservation;
+const findPetById = async (id) => {
+  const query = `${PET_WITH_IMAGES_SELECT}
+        WHERE p.pet_id = $1
+    `;
+  const result = await db.query(query, [id]);
+  return result.rows[0] ? new Pet(result.rows[0]) : null;
 };
+
+const SPECIES_ALIASES = { dog: "Šuo", cat: "Katė" };
+
+const getDistinctBreeds = async (species) => {
+  const result = await db.query(
+    "SELECT DISTINCT breed FROM pets WHERE breed IS NOT NULL AND species ILIKE $1 ORDER BY breed",
+    [SPECIES_ALIASES[species] || species],
+  );
+  return result.rows.map((row) => row.breed);
+};
+
+const isFavorite = async (userId, petId) => {
+  const result = await db.query(
+    "SELECT * FROM favourites WHERE user_id = $1 AND pet_id = $2",
+    [userId, petId],
+  );
+  return result.rows.length > 0;
+};
+
+const addFavorite = async (userId, petId) => {
+  if (await isFavorite(userId, petId)) {
+    return { alreadyExists: true };
+  }
+
+  const result = await db.query(
+    `INSERT INTO favourites (pet_id, user_id, date)
+      VALUES ($2, $1, NOW())
+      RETURNING *`,
+    [userId, petId],
+  );
+  return result.rows[0];
+};
+
+const removeFavorite = async (userId, petId) => {
+  const result = await db.query(
+    "DELETE FROM favourites WHERE user_id = $1 AND pet_id = $2 RETURNING *",
+    [userId, petId],
+  );
+  return result.rows[0];
+};
+
+const getFavoritesByUser = async (userId) => {
+  const result = await db.query(
+    `SELECT p.*
+      FROM favourites f
+      JOIN pets p ON p.pet_id = f.pet_id
+      WHERE f.user_id = $1`,
+    [userId],
+  );
+  return toPets(result.rows);
+};
+
+// Laikina atminties rezervacijų saugykla (iš ankstesnės versijos).
+// Rezervacijų kūrimą jau tvarko Reservations modulis, todėl čia rezervacijos niekada neatsiranda.
+// TODO(US-15): atšaukimą perkelti į Reservations modulį ir šią funkciją pašalinti.
+const inMemoryReservations = [];
 
 const cancelReservation = async (reservationId) => {
-  const reservation = mockReservations.find(
-    (r) => r.reservation_id === reservationId,
-  );
+  const reservation = inMemoryReservations.find((r) => r.reservation_id === reservationId);
   if (!reservation) throw new Error("Reservation not found");
   if (reservation.status === "cancelled") throw new Error("Already cancelled");
 
@@ -174,128 +164,11 @@ const cancelReservation = async (reservationId) => {
   return reservation;
 };
 
-const getReservationById = async (reservationId) => {
-  return mockReservations.find((r) => r.reservation_id === reservationId);
-};
-
-const findPetById = async (id) => {
-  const query = `
-        SELECT p.*,
-               COALESCE(
-                       (SELECT json_agg(json_build_object(
-                               'image_id', img.image_id,
-                               'url', img.image_url,
-                               'is_primary', img.is_primary
-                                        ))
-                        FROM pet_images img
-                        WHERE img.pet_id = p.pet_id),
-                       '[]') as images
-        FROM pets p
-        WHERE p.pet_id = $1
-    `;
-
-  try {
-    const result = await db.query(query, [id]);
-
-    // Jei nerado - grąžiname null, jei rado - supakuojame į Pet klasę
-    return result.rows[0] ? new Pet(result.rows[0]) : null;
-  } catch (error) {
-    throw new Error(`[petRepository.findPetById] ${error.message}`);
-  }
-};
-
-const getDistinctBreeds = async (species) => {
-  const speciesMap = {
-    dog: "Šuo",
-    cat: "Katė",
-  };
-  const mappedSpecies = speciesMap[species] || species;
-
-  const result = await db.query(
-    `SELECT DISTINCT breed FROM pets WHERE breed IS NOT NULL AND species ILIKE $1 ORDER BY breed`,
-    [mappedSpecies],
-  );
-  return result.rows.map((row) => row.breed);
-};
-
-const addFavorite = async (userId, petId) => {
-  try {
-    // Check if already favorited
-    const checkQuery = `
-      SELECT * FROM favourites 
-      WHERE user_id = $1 AND pet_id = $2
-    `;
-    const checkResult = await db.query(checkQuery, [userId, petId]);
-    
-    if (checkResult.rows.length > 0) {
-      return { alreadyExists: true };
-    }
-
-    // Insert new favorite
-    const insertQuery = `
-      INSERT INTO favourites (pet_id, user_id, date)
-      VALUES ($2, $1, NOW())
-      RETURNING *
-    `;
-    const result = await db.query(insertQuery, [userId, petId]);
-    return result.rows[0];
-  } catch (error) {
-    console.error("Klaida addFavorite:", error.message);
-    throw error;
-  }
-};
-
-const removeFavorite = async (userId, petId) => {
-  try {
-    const query = `
-      DELETE FROM favourites 
-      WHERE user_id = $1 AND pet_id = $2
-      RETURNING *
-    `;
-    const result = await db.query(query, [userId, petId]);
-    return result.rows[0];
-  } catch (error) {
-    console.error("Klaida removeFavorite:", error.message);
-    throw error;
-  }
-};
-
-const getFavoritesByUser = async (userId) => {
-  try {
-    const query = `
-      SELECT p.*
-      FROM favourites f
-      JOIN pets p ON p.pet_id = f.pet_id
-      WHERE f.user_id = $1
-    `;
-    const result = await db.query(query, [userId]);
-    return result.rows.map((row) => new Pet(row));
-  } catch (error) {
-    console.error("Klaida getFavoritesByUser:", error.message);
-    throw error;
-  }
-};
-
-const isFavorite = async (userId, petId) => {  try {
-    const query = `
-      SELECT * FROM favourites 
-      WHERE user_id = $1 AND pet_id = $2
-    `;
-    const result = await db.query(query, [userId, petId]);
-    return result.rows.length > 0;
-  } catch (error) {
-    console.error("Klaida isFavorite:", error.message);
-    throw error;
-  }
-};
-
 module.exports = {
   findAvailableByCity,
   getAllAvailablePets,
   findAvailableByShelterId,
-  createReservation,
   cancelReservation,
-  getReservationById,
   findPetById,
   getDistinctBreeds,
   addFavorite,
