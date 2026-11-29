@@ -1,0 +1,36 @@
+
+> backend@1.0.0 test:coverage
+> jest --testPathIgnorePatterns=integration --testPathIgnorePatterns=Integration --coverage
+
+--------------------------------|---------|----------|---------|---------|-------------------
+File                            | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+--------------------------------|---------|----------|---------|---------|-------------------
+All files                       |   99.52 |      100 |     100 |   99.48 |                   
+ Infrastructure/Errors          |     100 |      100 |     100 |     100 |                   
+  errors.js                     |     100 |      100 |     100 |     100 |                   
+ Infrastructure/Http            |     100 |      100 |     100 |     100 |                   
+  asyncRoute.js                 |     100 |      100 |     100 |     100 |                   
+ Modules/Animals/API            |   98.52 |      100 |     100 |   98.43 |                   
+  favoriteRoutes.js             |     100 |      100 |     100 |     100 |                   
+  petReservationRoutes.js       |   95.65 |      100 |     100 |   95.23 | 56                
+  petRoutes.js                  |     100 |      100 |     100 |     100 |                   
+ Modules/Animals/Application    |     100 |      100 |     100 |     100 |                   
+  petService.js                 |     100 |      100 |     100 |     100 |                   
+ Modules/Animals/Infrastructure |     100 |      100 |     100 |     100 |                   
+  petRepository.js              |     100 |      100 |     100 |     100 |                   
+ Modules/Recommendations/API    |     100 |      100 |     100 |     100 |                   
+  recommendations.controller.js |     100 |      100 |     100 |     100 |                   
+--------------------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 99.52% ( 210/211 )
+Branches     : 100% ( 39/39 )
+Functions    : 100% ( 55/55 )
+Lines        : 99.48% ( 193/194 )
+================================================================================
+
+Test Suites: 13 passed, 13 total
+Tests:       147 passed, 147 total
+Snapshots:   0 total
+Time:        1.283 s
+Ran all test suites.
