@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strictNullChecks": true,
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "target": "es2022",
+    "skipLibCheck": true,
+    "types": ["node", "express", "pg", "jsonwebtoken"]
+  },
+  "include": ["server.js", "src/**/*.js"],
+  "exclude": [
+    "node_modules",
+    "**/tests/**",
+    "**/*.test.js",
+    "src/Modules/Users/**",
+    "src/Modules/Achievements/**",
+    "src/Modules/Reservations/**"
+  ]
+}

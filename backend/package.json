@@ -5,7 +5,15 @@
   "scripts": {
     "dev": "nodemon server.js",
     "start": "node server.js",
-    "test": "jest"
+    "test": "jest",
+    "test:unit": "jest --testPathIgnorePatterns=integration --testPathIgnorePatterns=Integration",
+    "test:coverage": "jest --testPathIgnorePatterns=integration --testPathIgnorePatterns=Integration --coverage",
+    "metrics:complexity": "node complexity-report.mjs",
+    "metrics:maintainability": "node metrics/maintainability.mjs",
+    "metrics:cohesion": "node metrics/cohesion.mjs",
+    "metrics:coupling": "node metrics/coupling.mjs",
+    "metrics:types": "node metrics/types-report.mjs",
+    "lint:static": "eslint -c eslint.static.config.mjs ."
   },
   "keywords": [],
   "author": "",
@@ -25,12 +33,20 @@
     "socket.io": "^4.8.3"
   },
   "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/pg": "^8.23.1",
+    "dependency-cruiser": "^18.7.0",
     "eslint": "^9.39.5",
     "eslint-plugin-sonarjs": "^3.0.7",
+    "eslint-visitor-keys": "^5.0.1",
+    "espree": "^10.4.0",
     "globals": "^17.13.0",
     "jest": "^30.3.0",
     "nodemon": "^3.1.14",
     "ts-api-utils": "^2.5.0",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "typhonjs-escomplex": "^0.1.0"
   }
 }
