@@ -4,47 +4,46 @@ const express = require("express");
 const router = express.Router();
 
 const petService = require("../Application/petService");
+const { asyncRoute } = require("../../../Infrastructure/Http/asyncRoute");
 
-router.get("/:userid", async (req, res) => {
-  try {
-    const userId = req.params.userid;
-    const favorites = await petService.getFavoritesByUserId(userId);
-    res.json(favorites);
-  } catch (error) {
-    console.error("Klaida gaunant mėgstamiausius gyvūnus:", error);
-    res.status(500).json({ error: "Nepavyko gauti mėgstamiausių gyvūnų." });
-  }
-});
+// Šie trys maršrutai iki šiol klientui grąžindavo klaidos tekstą – elgesys išsaugotas.
+const legacyErrors = { logLabel: "Klaida (mėgstamiausi):", exposeMessage: true };
 
-router.get("/:userId/:petId", async (req, res) => {
-  try {
+router.get(
+  "/:userid",
+  asyncRoute(
+    async (req, res) => {
+      res.json(await petService.getFavoritesByUserId(req.params.userid));
+    },
+    {
+      logLabel: "Klaida gaunant mėgstamiausius gyvūnus:",
+      fallbackMessage: "Nepavyko gauti mėgstamiausių gyvūnų.",
+    },
+  ),
+);
+
+router.get(
+  "/:userId/:petId",
+  asyncRoute(async (req, res) => {
     const { userId, petId } = req.params;
-    const isFav = await petService.isFavorite(userId, petId);
-    res.json({ isFavorite: isFav });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
+    res.json({ isFavorite: await petService.isFavorite(userId, petId) });
+  }, legacyErrors),
+);
 
-router.post("/:userId/:petId", async (req, res) => {
-  try {
+router.post(
+  "/:userId/:petId",
+  asyncRoute(async (req, res) => {
     const { userId, petId } = req.params;
-    const result = await petService.addFavorite(userId, petId);
-    res.json(result);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
+    res.json(await petService.addFavorite(userId, petId));
+  }, legacyErrors),
+);
 
-// Pašalinti iš mėgstamiausių
-router.delete("/:userId/:petId", async (req, res) => {
-  try {
+router.delete(
+  "/:userId/:petId",
+  asyncRoute(async (req, res) => {
     const { userId, petId } = req.params;
-    const result = await petService.removeFavorite(userId, petId);
-    res.json(result);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
+    res.json(await petService.removeFavorite(userId, petId));
+  }, legacyErrors),
+);
 
 module.exports = router;

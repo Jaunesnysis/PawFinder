@@ -58,7 +58,8 @@
       "src/Modules/Animals/Application/petService.js",
       "src/Modules/Animals/Infrastructure/petRepository.js",
       "src/Modules/Recommendations/API/recommendations.controller.js",
-      "src/Infrastructure/Http/*.js"
+      "src/Infrastructure/Http/*.js",
+      "src/Infrastructure/Errors/*.js"
     ],
     "coverageReporters": [
       "text",

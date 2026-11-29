@@ -1,6 +1,7 @@
 const petRepository = require("../Infrastructure/petRepository");
 const notificationService = require("../../Notifications/Application/notificationService");
 const reservationService = require("../../Reservations/Application/reservationService");
+const { NotFoundError } = require("../../../Infrastructure/Errors/errors");
 
 /**
  * Paverčia ID reikšmes (iš URL) sveikaisiais skaičiais.
@@ -50,7 +51,7 @@ const cancelReservation = async (reservationId) => {
 const getPetById = async (id) => {
   const pet = await petRepository.findPetById(id);
   if (!pet) {
-    throw new Error("Apgailestaujame, šis gyvūnas nerastas.");
+    throw new NotFoundError("Apgailestaujame, šis gyvūnas nerastas.");
   }
   return pet;
 };

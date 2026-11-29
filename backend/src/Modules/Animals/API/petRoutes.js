@@ -2,101 +2,85 @@ const express = require("express");
 const router = express.Router();
 
 const petService = require("../Application/petService");
+const { asyncRoute } = require("../../../Infrastructure/Http/asyncRoute");
 const favoriteRoutes = require("./favoriteRoutes");
 const petReservationRoutes = require("./petReservationRoutes");
 
-// Front-ende tu kvieti: http://localhost:5050/api/mainAnimals
-router.get("/mainAnimals", async (req, res) => {
-  try {
-    const filters = {
-      species: req.query.species,
-      breed: req.query.breed,
-      size: req.query.size,
-      activity: req.query.activity,
-      city: req.query.city,
-      ageMin: req.query.ageMin,
-      ageMax: req.query.ageMax,
-      weightMin: req.query.weightMin,
-      weightMax: req.query.weightMax,
-    };
+const FILTER_KEYS = ["species", "breed", "size", "activity", "city", "ageMin", "ageMax", "weightMin", "weightMax"];
 
-    // Gauname filtruotus duomenis tiesiai iš repository lygmens
-    const pets = await petService.getAllAvailablePets(filters);
-
-    res.json(pets);
-  } catch (error) {
-    console.error("Klaida mainAnimals API:", error);
-    res.status(500).json({ error: "Nepavyko užkrauti pagrindinio sąrašo." });
-  }
-});
+const pickFilters = (query) => Object.fromEntries(FILTER_KEYS.map((key) => [key, query[key]]));
 
 /**
- * Maršrutas: GET /api/animals
- * Naudojimas: /api/animals?city=Vilnius
+ * GET /api/pets/mainAnimals?species=&breed=&...  – filtruojamas pagrindinis sąrašas
  */
-router.get("/", async (req, res) => {
-  try {
-    const { city } = req.query;
-
-    if (!city) {
-      return res.status(400).json({
-        error:
-          "Miestas yra privalomas. Prašome nurodyti ?city=MiestoPavadinimas",
-      });
-    }
-    const pets = await petService.getAvailablePets(city);
-    res.json(pets);
-  } catch (error) {
-    // Jei kažkas nutiktų ne taip, pranešame apie serverio klaidą
-    console.error("Klaida API sluoksnyje:", error);
-    res.status(500).json({ error: "Įvyko nenumatyta serverio klaida." });
-  }
-});
-
-//get all distinct breeds for a given species
-router.get("/breeds", async (req, res) => {
-  const { species } = req.query;
-  const breeds = await petService.getDistinctBreeds(species);
-  res.json(breeds);
-});
+router.get(
+  "/mainAnimals",
+  asyncRoute(
+    async (req, res) => {
+      const pets = await petService.getAllAvailablePets(pickFilters(req.query));
+      res.json(pets);
+    },
+    { logLabel: "Klaida mainAnimals API:", fallbackMessage: "Nepavyko užkrauti pagrindinio sąrašo." },
+  ),
+);
 
 /**
- * Maršrutas: GET /api/pets/:id
- * Naudojimas: /api/pets/5
- * Parametras: id (Path parameter)
+ * GET /api/pets?city=Vilnius – laisvi gyvūnai mieste
  */
-router.get("/:id", async (req, res) => {
-  try {
-    // req.params.id paima skaičių tiesiai iš URL adreso
-    const petId = req.params.id;
+router.get(
+  "/",
+  asyncRoute(
+    async (req, res) => {
+      const { city } = req.query;
+      if (!city) {
+        return res.status(400).json({
+          error: "Miestas yra privalomas. Prašome nurodyti ?city=MiestoPavadinimas",
+        });
+      }
+      res.json(await petService.getAvailablePets(city));
+    },
+    { logLabel: "Klaida API sluoksnyje:", fallbackMessage: "Įvyko nenumatyta serverio klaida." },
+  ),
+);
 
-    const pet = await petService.getPetById(petId);
-    res.json(pet);
-  } catch (error) {
-    console.error("Klaida gaunant gyvūno detales:", error.message);
+/**
+ * GET /api/pets/breeds?species=dog – rūšies veislės
+ */
+router.get(
+  "/breeds",
+  asyncRoute(
+    async (req, res) => {
+      res.json(await petService.getDistinctBreeds(req.query.species));
+    },
+    { logLabel: "Klaida gaunant veisles:", fallbackMessage: "Nepavyko gauti veislių." },
+  ),
+);
 
-    // Jei klaida "nerastas", grąžiname 404, kitu atveju 500
-    if (error.message.includes("nerastas")) {
-      return res.status(404).json({ error: error.message });
-    }
-    res
-      .status(500)
-      .json({ error: "Sistemos klaida bandant gauti gyvūno duomenis." });
-  }
-});
+/**
+ * GET /api/pets/:id – gyvūno detalės (404, jei nerastas)
+ */
+router.get(
+  "/:id",
+  asyncRoute(
+    async (req, res) => {
+      res.json(await petService.getPetById(req.params.id));
+    },
+    {
+      logLabel: "Klaida gaunant gyvūno detales:",
+      fallbackMessage: "Sistemos klaida bandant gauti gyvūno duomenis.",
+    },
+  ),
+);
 
-// Šitas maršrutas imituoja AC1.2 - statuso pasikeitimą realiu laiku
+/**
+ * POST /api/pets/broadcast-status – AC1.2: statuso pasikeitimas realiu laiku (Socket.IO)
+ */
 router.post("/broadcast-status", (req, res) => {
-  // Pasiimame 'io' objektą, kurį užsetinom server.js faile
   const io = req.app.get("io");
-
-  // Transliuojame įvykį "StatusChanged" (kaip nurodyta Subtask 2)
-  // Šią žinutę gaus visi prisijungę React vartotojai
   io.emit("StatusChanged", {
     message: "Gyvūno statusas pasikeitė!",
     updateAt: new Date(),
   });
-
   res.json({ success: true, message: "Real-time pranešimas išsiųstas" });
 });
 
