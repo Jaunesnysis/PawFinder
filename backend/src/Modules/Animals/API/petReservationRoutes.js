@@ -1,7 +1,7 @@
 // Su rezervacijomis susiję /api/pets maršrutai (laisvi laikai, rezervacijos kūrimas, atšaukimas).
 // Išskirti iš petRoutes.js; keliai nepasikeitė. Visa rezervacijų logika pasiekiama tik per
 // petService, todėl API sluoksnis nebepriklauso tiesiogiai nuo Reservations modulio.
-// TODO(US-15): ilgainiui šiuos maršrutus perkelti į Reservations modulį.
+// Ilgainiui šiuos maršrutus tikslinga perkelti į Reservations modulį (žr. US-15).
 const express = require("express");
 const router = express.Router();
 

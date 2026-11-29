@@ -1,6 +1,6 @@
 const db = require("../../../Infrastructure/db");
 const { Pet } = require("../Domain/Pet");
-const { AppError, NotFoundError } = require("../../../Infrastructure/Errors/errors");
+const { NotFoundError } = require("../../../Infrastructure/Errors/errors");
 
 // Klaidų tvarkymo taisyklė visam failui: repository klaidų negaudo ir nelogina.
 // DB klaidos perduodamos aukštyn ir apdorojamos API sluoksnyje (vienoje vietoje).
@@ -133,19 +133,12 @@ const getFavoritesByUser = async (userId) => {
   return toPets(result.rows);
 };
 
-// Laikina atminties rezervacijų saugykla (iš ankstesnės versijos).
-// Rezervacijų kūrimą jau tvarko Reservations modulis, todėl čia rezervacijos niekada neatsiranda.
-// TODO(US-15): atšaukimą perkelti į Reservations modulį ir šią funkciją pašalinti.
-const inMemoryReservations = [];
-
-const cancelReservation = async (reservationId) => {
-  const reservation = inMemoryReservations.find((r) => r.reservation_id === reservationId);
-  if (!reservation) throw new NotFoundError("Reservation not found");
-  if (reservation.status === "cancelled") throw new AppError(409, "Already cancelled");
-
-  reservation.status = "cancelled";
-  reservation.cancelled_at = new Date();
-  return reservation;
+// Ankstesnė versija rezervacijas laikė atminties masyve, kurio niekas neužpildydavo
+// (kūrimą jau tvarko Reservations modulis), todėl atšaukimas visada baigdavosi
+// „Reservation not found“. Ši elgsena išsaugota, bet nebeslepiama po negyvu kodu.
+// TODO(US-15): atšaukimą įgyvendinti Reservations modulyje su DB ir šią funkciją pašalinti.
+const cancelReservation = async () => {
+  throw new NotFoundError("Reservation not found");
 };
 
 module.exports = {
