@@ -38,12 +38,6 @@ describe("errorResponse", () => {
     });
   });
 
-  test("exposeMessage -> 500 ir klaidos tekstas (senas elgesys)", () => {
-    expect(errorResponse(new Error("SQL secret"), { fallbackMessage: "fb", exposeMessage: true }).body).toEqual({
-      error: "SQL secret",
-    });
-  });
-
   test("undefined / null klaida", () => {
     expect(errorResponse(undefined, { fallbackMessage: "fb" })).toEqual({ status: 500, body: { error: "fb" } });
   });

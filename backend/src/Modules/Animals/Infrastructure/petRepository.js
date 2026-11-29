@@ -1,5 +1,6 @@
 const db = require("../../../Infrastructure/db");
 const { Pet } = require("../Domain/Pet");
+const { AppError, NotFoundError } = require("../../../Infrastructure/Errors/errors");
 
 // Klaidų tvarkymo taisyklė visam failui: repository klaidų negaudo ir nelogina.
 // DB klaidos perduodamos aukštyn ir apdorojamos API sluoksnyje (vienoje vietoje).
@@ -139,8 +140,8 @@ const inMemoryReservations = [];
 
 const cancelReservation = async (reservationId) => {
   const reservation = inMemoryReservations.find((r) => r.reservation_id === reservationId);
-  if (!reservation) throw new Error("Reservation not found");
-  if (reservation.status === "cancelled") throw new Error("Already cancelled");
+  if (!reservation) throw new NotFoundError("Reservation not found");
+  if (reservation.status === "cancelled") throw new AppError(409, "Already cancelled");
 
   reservation.status = "cancelled";
   reservation.cancelled_at = new Date();

@@ -6,9 +6,6 @@ const router = express.Router();
 const petService = require("../Application/petService");
 const { asyncRoute } = require("../../../Infrastructure/Http/asyncRoute");
 
-// Šie trys maršrutai iki šiol klientui grąžindavo klaidos tekstą – elgesys išsaugotas.
-const legacyErrors = { logLabel: "Klaida (mėgstamiausi):", exposeMessage: true };
-
 router.get(
   "/:userid",
   asyncRoute(
@@ -27,7 +24,7 @@ router.get(
   asyncRoute(async (req, res) => {
     const { userId, petId } = req.params;
     res.json({ isFavorite: await petService.isFavorite(userId, petId) });
-  }, legacyErrors),
+  }, { logLabel: "Klaida tikrinant mėgstamiausią:", fallbackMessage: "Nepavyko patikrinti mėgstamiausio gyvūno." }),
 );
 
 router.post(
@@ -35,7 +32,7 @@ router.post(
   asyncRoute(async (req, res) => {
     const { userId, petId } = req.params;
     res.json(await petService.addFavorite(userId, petId));
-  }, legacyErrors),
+  }, { logLabel: "Klaida pridedant mėgstamiausią:", fallbackMessage: "Nepavyko pridėti prie mėgstamiausių." }),
 );
 
 router.delete(
@@ -43,7 +40,7 @@ router.delete(
   asyncRoute(async (req, res) => {
     const { userId, petId } = req.params;
     res.json(await petService.removeFavorite(userId, petId));
-  }, legacyErrors),
+  }, { logLabel: "Klaida šalinant mėgstamiausią:", fallbackMessage: "Nepavyko pašalinti iš mėgstamiausių." }),
 );
 
 module.exports = router;

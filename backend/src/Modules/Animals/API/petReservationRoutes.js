@@ -21,7 +21,7 @@ router.get(
       const slots = await petService.getAvailableTimeslots(petId, date);
       res.json({ pet_id: petId, date, slots });
     },
-    { logLabel: "Klaida gaunant laisvus slotus:", fallbackMessage: "Nepavyko gauti laisvų slotų.", exposeMessage: true },
+    { logLabel: "Klaida gaunant laisvus slotus:", fallbackMessage: "Nepavyko gauti laisvų slotų." },
   ),
 );
 
@@ -44,7 +44,7 @@ router.post(
 
       res.status(201).json({ message: "Reservation successfully created.", reservation });
     },
-    { logLabel: "Klaida kuriant rezervaciją:", fallbackMessage: "Nepavyko sukurti rezervacijos.", exposeMessage: true },
+    { logLabel: "Klaida kuriant rezervaciją:", fallbackMessage: "Nepavyko sukurti rezervacijos." },
   ),
 );
 
@@ -55,7 +55,7 @@ router.post(
       const reservation = await petService.cancelReservation(parseInt(req.params.id));
       res.json(reservation);
     },
-    { logLabel: "Klaida atšaukiant rezervaciją:", fallbackMessage: "Nepavyko atšaukti rezervacijos.", exposeMessage: true },
+    { logLabel: "Klaida atšaukiant rezervaciją:", fallbackMessage: "Nepavyko atšaukti rezervacijos." },
   ),
 );
 

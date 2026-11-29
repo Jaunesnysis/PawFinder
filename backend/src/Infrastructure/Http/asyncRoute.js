@@ -5,13 +5,9 @@
 //     -> tas statusas ir klaidos pranešimas;
 //   - bet kuri kita klaida -> 500 ir maršruto `fallbackMessage`
 //     (vidinis pranešimas klientui nesiunčiamas, jis tik užrašomas į logą).
-//   - `exposeMessage: true` – senesnis elgesys kai kuriuose maršrutuose, kai klientui
-//     siunčiamas ir nežinomos klaidos pranešimas. Paliekama tik dėl suderinamumo.
 
-const clientMessage = (error, options) => {
-  const canShow = options.exposeMessage || Boolean(error.status);
-  return (canShow && error.message) || options.fallbackMessage;
-};
+const clientMessage = (error, options) =>
+  (error.status && error.message) || options.fallbackMessage;
 
 const errorResponse = (thrown, options) => {
   const error = thrown ?? {}; // `throw undefined` / `throw null` atveju

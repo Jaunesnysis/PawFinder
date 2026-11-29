@@ -11,6 +11,7 @@ const request = require("supertest");
 const petRepository = require("../../Infrastructure/petRepository");
 const reservationService = require("../../../Reservations/Application/reservationService");
 const petRoutes = require("../petRoutes");
+const { NotFoundError } = require("../../../../Infrastructure/Errors/errors");
 
 const io = { emit: jest.fn() };
 const app = express();
@@ -195,10 +196,11 @@ describe("POST /api/pets/reservations", () => {
 });
 
 describe("POST /api/pets/reservations/:id/cancel", () => {
-  test("nežinoma rezervacija – 500 su klaidos tekstu", async () => {
-    petRepository.cancelReservation.mockRejectedValue(new Error("Reservation not found"));
+  // 2 ND fix: anksčiau 500 { error: "Reservation not found" }
+  test("nežinoma rezervacija – 404", async () => {
+    petRepository.cancelReservation.mockRejectedValue(new NotFoundError("Reservation not found"));
     const res = await request(app).post("/api/pets/reservations/3/cancel");
-    expect(res.status).toBe(500);
+    expect(res.status).toBe(404);
     expect(res.body).toEqual({ error: "Reservation not found" });
     expect(petRepository.cancelReservation).toHaveBeenCalledWith(3);
   });
@@ -213,10 +215,11 @@ describe("/api/pets/favorites", () => {
     expect(petRepository.getFavoritesByUser).toHaveBeenCalledWith(4);
   });
 
-  test("GET /favorites/:userid – neteisingas ID -> 500 su bendru pranešimu", async () => {
+  // 2 ND fix: anksčiau 500 { error: "Nepavyko gauti mėgstamiausių gyvūnų." }
+  test("GET /favorites/:userid – neteisingas ID -> 400", async () => {
     const res = await request(app).get("/api/pets/favorites/abc");
-    expect(res.status).toBe(500);
-    expect(res.body).toEqual({ error: "Nepavyko gauti mėgstamiausių gyvūnų." });
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: "Neteisingas user ID." });
   });
 
   test("GET /favorites/:userId/:petId – { isFavorite }", async () => {
@@ -226,11 +229,12 @@ describe("/api/pets/favorites", () => {
     expect(res.body).toEqual({ isFavorite: true });
   });
 
-  test("GET /favorites/:userId/:petId – klaida -> 500", async () => {
+  // 2 ND fix: anksčiau 500 { error: "db" } (vidinė klaida klientui)
+  test("GET /favorites/:userId/:petId – klaida -> 500 be vidinio teksto", async () => {
     petRepository.isFavorite.mockRejectedValue(new Error("db"));
     const res = await request(app).get("/api/pets/favorites/4/5");
     expect(res.status).toBe(500);
-    expect(res.body).toEqual({ error: "db" });
+    expect(res.body).toEqual({ error: "Nepavyko patikrinti mėgstamiausio gyvūno." });
   });
 
   test("POST /favorites/:userId/:petId – 200 rezultatas", async () => {
@@ -242,16 +246,18 @@ describe("/api/pets/favorites", () => {
     expect(petRepository.addFavorite).toHaveBeenCalledWith(4, 5);
   });
 
-  test("POST /favorites/:userId/:petId – neteisingi ID -> 500 'Neteisingi ID.'", async () => {
+  // 2 ND fix: anksčiau 500
+  test("POST /favorites/:userId/:petId – neteisingi ID -> 400 'Neteisingi ID.'", async () => {
     const res = await request(app).post("/api/pets/favorites/x/5");
-    expect(res.status).toBe(500);
+    expect(res.status).toBe(400);
     expect(res.body).toEqual({ error: "Neteisingi ID." });
   });
 
-  test("POST /favorites/:userId/:petId – gyvūnas nerastas -> 500 'Gyvūnas nerastas.'", async () => {
+  // 2 ND fix: anksčiau 500
+  test("POST /favorites/:userId/:petId – gyvūnas nerastas -> 404 'Gyvūnas nerastas.'", async () => {
     petRepository.findPetById.mockResolvedValue(null);
     const res = await request(app).post("/api/pets/favorites/4/5");
-    expect(res.status).toBe(500);
+    expect(res.status).toBe(404);
     expect(res.body).toEqual({ error: "Gyvūnas nerastas." });
   });
 
@@ -262,10 +268,11 @@ describe("/api/pets/favorites", () => {
     expect(res.body).toEqual({ id: 77 });
   });
 
-  test("DELETE /favorites/:userId/:petId – DB klaida -> 500 su klaidos tekstu", async () => {
+  // 2 ND fix: anksčiau klientui grąžindavo DB klaidos tekstą (host:port)
+  test("DELETE /favorites/:userId/:petId – DB klaida -> 500 be vidinio teksto", async () => {
     petRepository.removeFavorite.mockRejectedValue(boom());
     const res = await request(app).delete("/api/pets/favorites/4/5");
     expect(res.status).toBe(500);
-    expect(res.body).toEqual({ error: "connection refused: secret-host:5432" });
+    expect(res.body).toEqual({ error: "Nepavyko pašalinti iš mėgstamiausių." });
   });
 });

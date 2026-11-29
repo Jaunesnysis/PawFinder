@@ -149,3 +149,18 @@ describe("cancelReservation", () => {
     expect(notificationService.createCancellationNotification).not.toHaveBeenCalled();
   });
 });
+
+describe("klaidų tipai (2 ND fix)", () => {
+  const { NotFoundError, ValidationError } = require("../../../../Infrastructure/Errors/errors");
+
+  test("neteisingi ID -> ValidationError (400)", async () => {
+    await expect(petService.addFavorite("x", "1")).rejects.toBeInstanceOf(ValidationError);
+    await expect(petService.getFavoritesByUserId("x")).rejects.toMatchObject({ status: 400 });
+  });
+
+  test("nerastas gyvūnas -> NotFoundError (404)", async () => {
+    petRepository.findPetById.mockResolvedValue(null);
+    await expect(petService.getPetById("1")).rejects.toBeInstanceOf(NotFoundError);
+    await expect(petService.addFavorite("1", "2")).rejects.toMatchObject({ status: 404 });
+  });
+});
