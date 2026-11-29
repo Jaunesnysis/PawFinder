@@ -8,12 +8,16 @@
 //   - `exposeMessage: true` – senesnis elgesys kai kuriuose maršrutuose, kai klientui
 //     siunčiamas ir nežinomos klaidos pranešimas. Paliekama tik dėl suderinamumo.
 
-const errorResponse = (error, { fallbackMessage, exposeMessage = false }) => {
-  const status = error?.status || 500;
-  const showMessage = Boolean(error?.status) || exposeMessage;
+const clientMessage = (error, options) => {
+  const canShow = options.exposeMessage || Boolean(error.status);
+  return (canShow && error.message) || options.fallbackMessage;
+};
+
+const errorResponse = (thrown, options) => {
+  const error = thrown ?? {}; // `throw undefined` / `throw null` atveju
   return {
-    status,
-    body: { error: (showMessage && error?.message) || fallbackMessage },
+    status: error.status || 500,
+    body: { error: clientMessage(error, options) },
   };
 };
 
