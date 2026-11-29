@@ -2,7 +2,8 @@ const express = require("express");
 const router = express.Router();
 
 const petService = require("../Application/petService");
-const reservationService = require("../../Reservations/Application/reservationService");
+const favoriteRoutes = require("./favoriteRoutes");
+const petReservationRoutes = require("./petReservationRoutes");
 
 // Front-ende tu kvieti: http://localhost:5050/api/mainAnimals
 router.get("/mainAnimals", async (req, res) => {
@@ -99,118 +100,8 @@ router.post("/broadcast-status", (req, res) => {
   res.json({ success: true, message: "Real-time pranešimas išsiųstas" });
 });
 
-/**
- * POST /api/pets/reservations
- * Create a new reservation
- */
-router.get("/:id/timeslots", async (req, res) => {
-  try {
-    const petId = parseInt(req.params.id, 10);
-    const date = req.query.date || new Date().toISOString().split("T")[0];
-
-    const slots = await reservationService.getAvailableTimeslots(petId, date);
-    res.json({ pet_id: petId, date, slots });
-  } catch (error) {
-    console.error("Klaida gaunant laisvus slotus:", error);
-    res
-      .status(error.status || 500)
-      .json({ error: error.message || "Nepavyko gauti laisvų slotų." });
-  }
-});
-
-router.post("/reservations", async (req, res) => {
-  try {
-    const { user_id, pet_id, date, reservation_start, reservation_end } =
-      req.body;
-
-    if (
-      !user_id ||
-      !pet_id ||
-      !date ||
-      !reservation_start ||
-      !reservation_end
-    ) {
-      return res.status(400).json({ error: "Trūksta duomenų." });
-    }
-
-    const reservation = await petService.createReservation({
-      user_id: parseInt(user_id),
-      pet_id: parseInt(pet_id),
-      date,
-      reservation_start,
-      reservation_end,
-    });
-
-    res
-      .status(201)
-      .json({ message: "Reservation successfully created.", reservation });
-  } catch (error) {
-    console.error("Klaida kuriant rezervaciją:", error);
-    res
-      .status(error.status || 500)
-      .json({ error: error.message || "Nepavyko sukurti rezervacijos." });
-  }
-});
-
-/**
- * POST /api/pets/reservations/:id/cancel
- * Cancel a reservation
- */
-router.post("/reservations/:id/cancel", async (req, res) => {
-  try {
-    const reservationId = parseInt(req.params.id);
-
-    const reservation = await petService.cancelReservation(reservationId);
-
-    res.json(reservation);
-  } catch (error) {
-    console.error("Klaida atšaukiant rezervaciją:", error);
-    res
-      .status(500)
-      .json({ error: error.message || "Nepavyko atšaukti rezervacijos." });
-  }
-});
-
-router.get("/favorites/:userid", async (req, res) => {
-  try {
-    const userId = req.params.userid;
-    const favorites = await petService.getFavoritesByUserId(userId);
-    res.json(favorites);
-  } catch (error) {
-    console.error("Klaida gaunant mėgstamiausius gyvūnus:", error);
-    res.status(500).json({ error: "Nepavyko gauti mėgstamiausių gyvūnų." });
-  }
-});
-
-router.get('/favorites/:userId/:petId', async (req, res) => {
-  try {
-    const { userId, petId } = req.params;
-    const isFav = await petService.isFavorite(userId, petId);
-    res.json({ isFavorite: isFav });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
-
-router.post('/favorites/:userId/:petId', async (req, res) => {
-  try {
-    const { userId, petId } = req.params;
-    const result = await petService.addFavorite(userId, petId);
-    res.json(result);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
-
-// Pašalinti iš mėgstamiausių
-router.delete('/favorites/:userId/:petId', async (req, res) => {
-  try {
-    const { userId, petId } = req.params;
-    const result = await petService.removeFavorite(userId, petId);
-    res.json(result);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
+// Sub-maršrutai montuojami po pagrindinių, kad išliktų ta pati maršrutų tikrinimo tvarka.
+router.use("/", petReservationRoutes);
+router.use("/favorites", favoriteRoutes);
 
 module.exports = router;

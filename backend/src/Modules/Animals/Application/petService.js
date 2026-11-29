@@ -25,6 +25,8 @@ const getDistinctBreeds = (species) => petRepository.getDistinctBreeds(species);
 
 const createReservation = (reservationData) => reservationService.createReservation(reservationData);
 
+const getAvailableTimeslots = (petId, date) => reservationService.getAvailableTimeslots(petId, date);
+
 const cancelReservation = async (reservationId) => {
   const reservation = await petRepository.cancelReservation(reservationId);
 
@@ -80,6 +82,7 @@ module.exports = {
   getAvailablePets,
   getAllAvailablePets,
   createReservation,
+  getAvailableTimeslots,
   cancelReservation,
   getPetById,
   getDistinctBreeds,
