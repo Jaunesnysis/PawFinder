@@ -1,0 +1,30 @@
+
+> backend@1.0.0 test:coverage
+> jest --testPathIgnorePatterns=integration --testPathIgnorePatterns=Integration --coverage
+
+--------------------------------|---------|----------|---------|---------|-------------------------
+File                            | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s       
+--------------------------------|---------|----------|---------|---------|-------------------------
+All files                       |    93.3 |    86.66 |   88.88 |   94.92 |                         
+ Animals/API                    |   98.85 |    86.95 |     100 |   98.85 |                         
+  petRoutes.js                  |   98.85 |    86.95 |     100 |   98.85 | 165                     
+ Animals/Application            |     100 |      100 |     100 |     100 |                         
+  petService.js                 |     100 |      100 |     100 |     100 |                         
+ Animals/Infrastructure         |   85.83 |    78.78 |      75 |   88.88 |                         
+  petRepository.js              |   85.83 |    78.78 |      75 |   88.88 | 150-162,167,170-174,178 
+ Recommendations/API            |     100 |      100 |     100 |     100 |                         
+  recommendations.controller.js |     100 |      100 |     100 |     100 |                         
+--------------------------------|---------|----------|---------|---------|-------------------------
+
+=============================== Coverage summary ===============================
+Statements   : 93.3% ( 251/269 )
+Branches     : 86.66% ( 65/75 )
+Functions    : 88.88% ( 40/45 )
+Lines        : 94.92% ( 243/256 )
+================================================================================
+
+Test Suites: 11 passed, 11 total
+Tests:       132 passed, 132 total
+Snapshots:   0 total
+Time:        1.559 s, estimated 2 s
+Ran all test suites.
