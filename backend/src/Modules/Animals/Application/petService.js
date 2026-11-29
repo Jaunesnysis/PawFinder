@@ -3,29 +3,36 @@ const notificationService = require("../../Notifications/Application/notificatio
 const reservationService = require("../../Reservations/Application/reservationService");
 
 /**
- * Funkcija skirta gauti laisvus augintiniuas pasirinktame mieste
+ * Paverčia ID reikšmes (iš URL) sveikaisiais skaičiais.
+ * Jei bent viena reikšmė nėra skaičius, metama klaida su nurodytu pranešimu.
  */
-const getAvailablePets = async (city) => {
-  return await petRepository.findAvailableByCity(city);
+const parseIds = (values, errorMessage) => {
+  const ids = values.map((value) => Number.parseInt(value, 10));
+  if (ids.some(Number.isNaN)) {
+    throw new Error(errorMessage);
+  }
+  return ids;
 };
 
-const getAllAvailablePets = async (filters = {}) => {
-  return await petRepository.getAllAvailablePets(filters);
-};
+/**
+ * Laisvi gyvūnai pasirinktame mieste
+ */
+const getAvailablePets = (city) => petRepository.findAvailableByCity(city);
 
-const createReservation = async (reservationData) => {
-  return await reservationService.createReservation(reservationData);
-};
+const getAllAvailablePets = (filters = {}) => petRepository.getAllAvailablePets(filters);
+
+const getDistinctBreeds = (species) => petRepository.getDistinctBreeds(species);
+
+const createReservation = (reservationData) => reservationService.createReservation(reservationData);
 
 const cancelReservation = async (reservationId) => {
   const reservation = await petRepository.cancelReservation(reservationId);
 
-  // Get pet details
-  const pet = await petRepository
-    .getAllAvailablePets()
-    .then((pets) => pets.find((p) => p.pet_id === reservation.pet_id));
+  const pet = await petRepository.findPetById(reservation.pet_id);
+  if (!pet) {
+    throw new Error("Gyvūnas nerastas.");
+  }
 
-  // Create cancellation notification
   await notificationService.createCancellationNotification(
     pet.shelter_id,
     reservation.reservation_id,
@@ -39,61 +46,35 @@ const cancelReservation = async (reservationId) => {
 };
 
 const getPetById = async (id) => {
-  // Čia ateityje galėtum tikrinti teises arba transformuoti duomenis
   const pet = await petRepository.findPetById(id);
-
   if (!pet) {
     throw new Error("Apgailestaujame, šis gyvūnas nerastas.");
   }
-
   return pet;
 };
 
-const getDistinctBreeds = async (species) => {
-  return await petRepository.getDistinctBreeds(species);
-};
-
 const addFavorite = async (userId, petId) => {
-  const userIdNum = parseInt(userId, 10);
-  const petIdNum = parseInt(petId, 10);
+  const [userIdNum, petIdNum] = parseIds([userId, petId], "Neteisingi ID.");
 
-  if (isNaN(userIdNum) || isNaN(petIdNum)) {
-    throw new Error("Neteisingi ID.");
-  }
-
-  // Optional: patikrinti ar gyvūnas egzistuoja
   const pet = await petRepository.findPetById(petIdNum);
   if (!pet) {
     throw new Error("Gyvūnas nerastas.");
   }
 
-  return await petRepository.addFavorite(userIdNum, petIdNum);
+  return petRepository.addFavorite(userIdNum, petIdNum);
 };
 
 const removeFavorite = async (userId, petId) => {
-  const userIdNum = parseInt(userId, 10);
-  const petIdNum = parseInt(petId, 10);
-
-  if (isNaN(userIdNum) || isNaN(petIdNum)) {
-    throw new Error("Neteisingi ID.");
-  }
-
-  return await petRepository.removeFavorite(userIdNum, petIdNum);
+  const [userIdNum, petIdNum] = parseIds([userId, petId], "Neteisingi ID.");
+  return petRepository.removeFavorite(userIdNum, petIdNum);
 };
 
 const getFavoritesByUserId = async (userId) => {
-  const userIdNum = parseInt(userId, 10);
-
-  if (isNaN(userIdNum)) {
-    throw new Error("Neteisingas user ID.");
-  }
-
-  return await petRepository.getFavoritesByUser(userIdNum);
+  const [userIdNum] = parseIds([userId], "Neteisingas user ID.");
+  return petRepository.getFavoritesByUser(userIdNum);
 };
 
-const isFavorite = async (userId, petId) => {
-  return await petRepository.isFavorite(userId, petId);
-};
+const isFavorite = (userId, petId) => petRepository.isFavorite(userId, petId);
 
 module.exports = {
   getAvailablePets,
